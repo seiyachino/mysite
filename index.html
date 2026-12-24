@@ -59,6 +59,7 @@ svg text{fill:var(--ink);font-size:15px;font-family:inherit}svg .m{fill:var(--mu
 #a0,#a1,#a2{stroke:light-dark(#cfe0ea,#2b3a44);stroke-width:8px;paint-order:stroke}
 </style></head><body>
 <header><h1>電池冷却シミュレータ</h1>
+ <a id="learn" href="https://claude.ai/artifact/AvDYJNXLLFjr8RBVHxhCzG" style="color:inherit">しくみを図解で学ぶ</a>
  <div class="row" id="scen" aria-label="シナリオ"></div>
 </header>
 <main>
@@ -95,5 +96,6 @@ svg text{fill:var(--ink);font-size:15px;font-family:inherit}svg .m{fill:var(--mu
  <li>圧力はリザーバタンクを0とした相対値。直結時はLT側タンクを0とします。タンク液量20%未満はエア噛みとして揚程を下げる簡易表現です。</li>
  <li>物性値はCoolPropによるエチレングリコール水溶液(質量濃度)とR1234yfの値です。</li></ul></details>
 </main>
+<script>if (location.protocol === 'file:') document.getElementById('learn').href = 'learn.html';</script>
 <script src="model.js"></script><script src="app.js"></script>
 </body></html>

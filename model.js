@@ -201,4 +201,4 @@ function autoControl(p, s, o) {
     p.x = 100; p.link = s.TH > T + 6; if (p.link) p.y = 0; p.heater = p.link ? 2 : 5; go('pumpL', 70); go('comp', p.cabin ? 2000 : 0); go('fan', p.cabin ? 30 : 0);
   } else { p.x = 100; go('pumpL', 30); go('comp', p.cabin ? 2000 : 0); go('fan', clamp(20 + hot * 4, p.cabin ? 40 : 20, 100)); }
 }
-if (typeof module !== 'undefined') module.exports = { DEFAULTS, FIX, hydraulics, step, newState, autoControl, cycle, satAt, llc, plate, clamp };
+if (typeof module !== 'undefined') module.exports = { DEFAULTS, FIX, friction, isenWork, batteryHeat, REF, lerp, hydraulics, step, newState, autoControl, cycle, satAt, llc, plate, clamp };
