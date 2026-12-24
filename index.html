@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電池冷却シミュレータ</title>
+<meta name="claude:search" content="電気自動車の電池パック冷却を、LT回路・HT回路・冷凍サイクルの回路図で動かすシミュレータ。ポンプ、弁、コンプレッサ、ファン、リザーバタンクを図の上でドラッグすると、流れる経路、流量、圧損、温度が連動して変わる。圧損の内訳、ポンプ特性、P-h線図、温度推移も表示。EV battery thermal management simulator, coolant loop, pressure drop, chiller.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--sheet:light-dark(#f4f6f7,#20252a);--ink:light-dark(#0c0e10,#f1f4f6);--mute:light-dark(#4b545c,#a5b0b9);--line:light-dark(#aeb8c0,#424b53);--zone:light-dark(#e6eaed,#2a3036);--red:light-dark(#d01c12,#ff6a5e);--off:light-dark(#c3cbd1,#48525a);--metal:light-dark(#fff,#31383f);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight","BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+main,header{max-width:1560px;margin:auto;padding:0 max(16px,2vw)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-block:16px 12px}
+h1{font-size:clamp(24px,2.6vw,34px);line-height:1.1;margin:0 auto 0 0;font-weight:700}
+h2{font-size:19px;line-height:1.3;margin:0 0 4px;font-weight:700}h3{font-size:16px;margin:0 0 6px}
+p{margin:0}small,.note{font-size:14px;color:var(--mute)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--sheet);border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.seg{display:flex;flex-wrap:wrap;row-gap:4px}.seg button{white-space:nowrap}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}
+#kpi{display:grid;grid-template-columns:1.5fr repeat(5,1fr);gap:1px;background:var(--line);border-block:1px solid var(--line);margin-bottom:12px}
+#kpi div{background:var(--bg);padding:8px 14px 10px}#kpi b{display:block;font-size:clamp(22px,2.1vw,30px);line-height:1.15;font-weight:600;white-space:nowrap}#kpi b i{font-style:normal;font-size:15px;margin-left:3px}
+#kpi div:first-child{background:var(--ink);color:var(--bg)}#kpi div:first-child b{font-size:clamp(30px,3.2vw,46px);line-height:1}#kpi div:first-child *{color:inherit}#kpi div.hot:first-child{background:light-dark(#d01c12,#b3190f);color:#fff}
+#kpi span,#kpi em{display:block;font-size:14px;font-style:normal;color:var(--mute);line-height:1.4}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:8px;align-items:center;justify-content:space-between}
+.sheet{background:var(--sheet);border-radius:4px}
+#dia{display:block;width:100%;min-width:880px;height:auto;user-select:none;-webkit-user-select:none}
+.scroll{overflow-x:auto}
+#path{padding:10px 14px;border-top:1px solid var(--line);font-size:15px}#path b{font-weight:700}
+#warn{list-style:none;margin:0;padding:0 14px 10px;font-size:15px}#warn li{color:var(--red);font-weight:700}#warn li.ok{color:var(--mute);font-weight:400}
+aside{display:grid;gap:12px}aside section{padding:14px}
+.f{padding:5px 0}.f label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}.f span.u{display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--mute);font-size:14px}
+.f input[type=number]{width:74px;height:32px;text-align:right;background:var(--zone);color:var(--ink);border:1px solid transparent;border-radius:3px;font-size:16px;padding:0 5px;appearance:textfield;-moz-appearance:textfield}.f input::-webkit-inner-spin-button{display:none}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink);cursor:pointer}
+select{width:100%;height:44px;background:var(--zone);border:1px solid var(--line);border-radius:4px;padding:0 10px;font-weight:700}
+dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:15px}dd{margin:0;text-align:right;font-weight:600}dt{color:var(--mute)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.charts section{padding:16px}
+.charts svg{display:block;width:100%;height:290px;margin-top:8px}
+.w{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:15px;min-height:27px}.w>i{position:relative;height:16px;background:linear-gradient(var(--line),var(--line)) 0 0/1px 100% no-repeat}.w>i>i{position:absolute;top:0;bottom:0;border-radius:2px;min-width:2px;background:var(--s1)}.w.up>i>i{background:var(--ink)}.w.sel{background:var(--zone)}.w b{white-space:nowrap;text-align:right;font-weight:600}.w button{all:unset;cursor:pointer;white-space:nowrap}.w button:hover{text-decoration:underline}.w button:focus-visible{outline:3px solid var(--s1)}
+.loop{margin-top:12px}.loops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px 40px}
+.wide{grid-column:1/-1}.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.key span::before{content:"";display:inline-block;width:16px;height:3px;background:var(--c);margin-right:6px;vertical-align:middle}
+details{margin:0 0 40px;padding:14px 16px}summary{cursor:pointer;font-weight:700;min-height:28px}details ul{padding-left:1.2em;max-width:70em;font-size:15px}
+svg text{fill:var(--ink);font-size:15px;font-family:inherit}svg .m{fill:var(--mute)}svg .n{font-weight:700;font-size:16px}svg .c{text-anchor:middle}svg .e{text-anchor:end}
+.ax text{font-size:13px;fill:var(--mute)}.ax line{stroke:var(--line);stroke-width:1}
+[data-c]{cursor:pointer}[data-k]{cursor:ns-resize;touch-action:none}[data-c]:focus{outline:none}
+.body{fill:var(--metal);stroke:var(--ink);stroke-width:2}[data-c]:hover .body{stroke-width:3}[data-c]:focus-visible .body,.on .body{stroke:var(--s1);stroke-width:4}
+.ico{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.solid{fill:var(--ink)}
+.trk{fill:none;stroke:var(--off);stroke-width:5}.arc{fill:none;stroke:var(--ink);stroke-width:5}
+.cas{fill:none;stroke:var(--sheet);stroke-width:17}.pip{fill:none;stroke-width:11;stroke-linejoin:round}.dsh{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:7 19;opacity:.95}
+.ref .cas{stroke-width:11}.ref .pip{stroke-width:6}.ref .dsh{stroke-width:2.5;stroke-dasharray:1 11}
+.zone{fill:var(--zone)}
+@media(max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}aside{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}#kpi{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.charts{grid-template-columns:minmax(0,1fr)}.w{grid-template-columns:8em minmax(0,1fr) 5em}}
+@media(max-width:480px){#kpi{grid-template-columns:1fr 1fr}.seg button{padding:0 10px}}
+#a0,#a1,#a2{stroke:light-dark(#cfe0ea,#2b3a44);stroke-width:8px;paint-order:stroke}
+</style></head><body>
+<header><h1>電池冷却シミュレータ</h1>
+ <div class="row" id="scen" aria-label="シナリオ"></div>
+</header>
+<main>
+<div id="kpi"></div>
+<div class="work">
+ <div>
+  <div class="bar"><div class="seg" id="modes" aria-label="流路"></div>
+   <div class="row"><button id="auto" aria-pressed="false">自動制御</button><button id="undo" disabled>元に戻す</button><button id="base" aria-pressed="false">今の値を基準に比較</button></div></div>
+  <div class="sheet">
+   <div class="scroll"><svg id="dia" viewBox="0 0 1240 768" role="group" aria-label="冷却回路図"></svg></div>
+   <p id="path"></p><ul id="warn" aria-live="polite"></ul>
+  </div>
+  <div class="bar" style="margin-top:8px"><div class="row"><div class="seg" id="paint"></div><div id="scale"></div></div>
+   <div class="row"><span id="clock"></span><div class="seg" id="rate"></div><button id="skip">10分進める</button></div></div>
+  <section class="sheet" style="padding:14px 16px;margin-top:12px"><h2>圧損の内訳</h2><p class="note">ポンプで上がった圧力が、流れる順にどこで使われるか。機器名を押すと図で選択されます。</p><div id="fall" class="loops"></div></section>
+ </div>
+ <aside>
+  <section class="sheet"><select id="pick" aria-label="機器を選ぶ"></select><p id="desc" class="note" style="margin-top:8px"></p><div id="insp"></div><dl id="read"></dl></section>
+  <section class="sheet"><h2>使用条件</h2><div class="seg" id="use" style="margin:6px 0"></div><div id="cond"></div></section>
+ </aside>
+</div>
+<div class="charts">
+ <section class="sheet"><h2>ポンプ特性と流路抵抗</h2><p class="note">2本の線の交点が、いまの流量と圧力です。</p><div id="pqkey" class="key"></div><svg id="pq" role="img" aria-label="ポンプ特性と流路抵抗"></svg></section>
+ <section class="sheet"><h2>冷凍サイクル P-h線図</h2><p class="note" id="phn"></p><svg id="ph" role="img" aria-label="P-h線図"></svg></section>
+ <section class="sheet wide"><h2>温度の推移</h2><div id="trkey" class="key"></div><svg id="tr" role="img" aria-label="温度の推移"></svg></section>
+</div>
+<details class="sheet"><summary>計算の前提</summary><ul>
+ <li>車両や製品の実測値ではなく、一般的な乗用EV(約75kWh・400V)を想定した仮の諸元です。傾向の理解と比較検討用で、設計値の決定には使えません。</li>
+ <li>電池プレートと配管の圧損は、流路寸法・流速・粘度から層流/乱流の摩擦式で計算。チラー、ラジエータ、モータなどは基準流量での圧損を流量の1.75乗と粘度の0.25乗で換算。</li>
+ <li>基準圧損: チラー14、LTラジエータ10、ヒータ3kPa(12L/min)、インバータ9、モータ11、HTラジエータ9kPa(10L/min)。いずれも40℃・LLC50%。</li>
+ <li>ポンプは全揚程85kPa・回転数の2乗則、効率35%。並列モジュール間の流量は均等とし、偏流は含みません。</li>
+ <li>冷媒はR1234yf、コンプレッサ34cc、断熱効率65%、過熱度・過冷却度5K。前面は外気がLTラジエータ、コンデンサ、HTラジエータの順に通ります。</li>
+ <li>電池は8モジュールの集中熱容量(合計400kJ/K)、内部抵抗は25℃で60mΩ、低温ほど増加。SOC、セル内の温度分布、出力制限は含みません。</li>
+ <li>圧力はリザーバタンクを0とした相対値。直結時はLT側タンクを0とします。タンク液量20%未満はエア噛みとして揚程を下げる簡易表現です。</li>
+ <li>物性値はCoolPropによるエチレングリコール水溶液(質量濃度)とR1234yfの値です。</li></ul></details>
+</main>
+<script src="model.js"></script><script src="app.js"></script>
+</body></html>
